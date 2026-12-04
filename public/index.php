@@ -42,18 +42,11 @@ function nav_links(): array {
     }
     return $out;
 }
-// 客户端安装包的兜底地址：本项目自己的 Release（不用上游项目，避免对方改文件名）
-const DL_RELEASE = 'https://github.com/kangleizhui/vpn-shop-wzb/releases/download/dl-v1/';
 function tut_dl_local(string $file): bool {
     return is_file(__DIR__ . '/downloads/' . $file);
 }
-function tut_dl(string $file, string $fallback = ''): string {
-    if (tut_dl_local($file)) return '/downloads/' . $file;
-    if ($fallback !== '') return $fallback;
-    return DL_RELEASE . $file;
-}
-function dl_attr(string $file): string {
-    return tut_dl_local($file) ? ' download' : ' target="_blank" rel="noopener"';
+function tut_dl(string $file, string $fallback): string {
+    return tut_dl_local($file) ? '/downloads/' . $file : $fallback;
 }
 function mock_pay_box(string $orderNo): void {
     echo '<div class="paygroup"><div class="paygrouptitle">测试</div>';
@@ -665,7 +658,6 @@ elseif (preg_match('#^/s/([a-f0-9]{16,64})$#', $path, $m)) {
     echo '<div class="qrbox"><div id="qr"></div></div>';
     echo '<div class="copybox"><input id="suburl" readonly value="' . e($rawUrl) . '"><button class="btn sm" type="button" onclick="copySub(this)">复制</button></div>';
     echo '<p class="muted small">客户端里选择「订阅 / Subscription」→ 粘贴链接 → 更新即可。流量与到期时间会自动显示。</p>';
-    echo '<div class="tutcta"><a class="btn ghost sm" href="/tutorial">第一次用？查看使用教程 →</a></div>';
     echo '</div>';
 
     echo '<script src="/assets/qrcode.min.js"></script>';
@@ -790,7 +782,6 @@ elseif (preg_match('#^/order/([A-Za-z0-9]+)$#', $path, $m)) {
             echo '<div class="copybox"><input id="suburl" readonly value="' . e($rawUrl) . '">';
             echo '<button class="btn sm" type="button" onclick="copySub(this)">复制</button></div>';
             echo '<p class="muted small">客户端选「订阅 / Subscription」→ 粘贴链接即可。同邮箱续费会自动叠加，不会新建账号。用量每 5 分钟同步一次。</p>';
-            echo '<div class="tutcta"><a class="btn ghost sm" href="/tutorial">第一次用？查看使用教程 →</a></div>';
 
             if ($isMerged && $accs) {
                 echo '<details class="muted small" style="margin-top:10px"><summary>查看各地区独立链接</summary>';
@@ -996,21 +987,15 @@ elseif ($path === '/admin') {
 
     $totalQuota = array_sum(array_column($rows, 'quota'));
     $totalUsed  = array_sum(array_column($rows, 'used'));
-    // 同一个人多个套餐只算一个人
-    $uniqPeople = fn(array $rs) => count(array_unique(array_filter(array_map(fn($r) => strtolower(trim((string)$r['email'])), $rs))));
-    $expiring   = $uniqPeople(array_filter($rows, fn($r) => $r['expire'] > $nowTs && $r['expire'] < $nowTs + 7 * 86400));
-    $abnormal   = $uniqPeople(array_filter($rows, fn($r) => in_array($r['status'], ['exhausted', 'expired'], true)));
+    $expiring   = count(array_filter($rows, fn($r) => $r['expire'] > $nowTs && $r['expire'] < $nowTs + 7 * 86400));
+    $abnormal   = count(array_filter($rows, fn($r) => in_array($r['status'], ['exhausted', 'expired'], true)));
     $usageRate  = $totalQuota > 0 ? $totalUsed / $totalQuota * 100 : 0;
 
     // 在线（5 分钟内活动过）
     $since5 = date('Y-m-d H:i:s', $nowTs - 300);
     $q5 = db()->quote($since5);
-    // 按邮箱去重，一个用户多套餐只算一个人
-    $online = (int)db()->query("SELECT COUNT(DISTINCT email) FROM (
-        SELECT s.email AS email FROM sub_accounts a JOIN subs s ON s.id=a.sub_id WHERE a.last_seen >= {$q5}
-        UNION ALL
-        SELECT o.email AS email FROM order_accounts a JOIN orders o ON o.id=a.order_id WHERE a.last_seen >= {$q5}
-    ) u")->fetchColumn();
+    $online = (int)db()->query("SELECT COUNT(*) FROM sub_accounts WHERE last_seen >= {$q5}")->fetchColumn()
+            + (int)db()->query("SELECT COUNT(*) FROM order_accounts WHERE last_seen >= {$q5}")->fetchColumn();
 
     // 今日 / 累计
     $today = date('Y-m-d');
@@ -1074,7 +1059,7 @@ elseif ($path === '/admin') {
         /* KPI */
         echo '<div class="kpis">';
         $kpis = [
-            ['用户总数', count(array_unique(array_filter(array_map(fn($r) => strtolower(trim((string)$r['email'])), $rows)))), '人', ''],
+            ['用户总数', count($rows), '人', ''],
             ['在线用户', $online, '人', $online ? 'ok' : ''],
             ['今日流量', number_format($usedToday, 2), 'GB', ''],
             ['累计流量', number_format($totalUsed, 2), 'GB', ''],
@@ -2311,21 +2296,20 @@ elseif ($path === '/tutorial') {
         echo '<section class="hero" style="padding-bottom:4px"><h1>使用教程</h1>';
         echo '<p class="sub">三步搞定：下载客户端 → 导入订阅 → 一键连接</p></section>';
 
-        $dlWin  = tut_dl('Hiddify-Windows-Setup-x64.exe');
-        $dlA64  = tut_dl('Hiddify-Android-arm64.apk');
-        $dlA7   = tut_dl('Hiddify-Android-arm7.apk');
-        $dlMac  = tut_dl('Hiddify-MacOS.dmg');
+        $dlWin  = tut_dl('Hiddify-Windows-Setup-x64.exe', 'https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Windows-Setup-x64.exe');
+        $dlApk  = tut_dl('Hiddify-Android-universal.apk', 'https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-Android-universal.apk');
+        $dlMac  = tut_dl('Hiddify-MacOS.dmg', 'https://github.com/hiddify/hiddify-app/releases/latest/download/Hiddify-MacOS.dmg');
+        $local  = tut_dl_local('Hiddify-Windows-Setup-x64.exe');
         echo '<section class="panel" style="margin-top:26px">';
         echo '<h2 class="tut-h2"><span class="num">1</span> 下载客户端</h2>';
         echo '<p class="muted small" style="margin:6px 0 0">选择你正在使用的设备下载安装，装好后看第 3 步导入订阅。</p>';
         echo '<div class="tutdl">';
         echo '<div class="dlcard"><div class="os">🪟 Windows</div><div class="meta">安装版 · x64 · 约 49 MB</div>'
-           . '<a class="btn" href="' . e($dlWin) . '"' . dl_attr('Hiddify-Windows-Setup-x64.exe') . '>下载 Windows 版</a></div>';
-        echo '<div class="dlcard"><div class="os">🤖 Android</div><div class="meta">arm64 · Android 7.0+ · 约 64 MB</div>'
-           . '<a class="btn" href="' . e($dlA64) . '"' . dl_attr('Hiddify-Android-arm64.apk') . '>下载安卓版</a>'
-           . '<a class="dlalt" href="' . e($dlA7) . '"' . dl_attr('Hiddify-Android-arm7.apk') . '>老机型（arm7）→</a></div>';
+           . '<a class="btn" href="' . e($dlWin) . '"' . ($local ? ' download' : ' target="_blank" rel="noopener"') . '>下载 Windows 版</a></div>';
+        echo '<div class="dlcard"><div class="os">🤖 Android</div><div class="meta">通用版 · Android 7.0+ · 约 180 MB</div>'
+           . '<a class="btn" href="' . e($dlApk) . '"' . ($local ? ' download' : ' target="_blank" rel="noopener"') . '>下载安卓版</a></div>';
         echo '<div class="dlcard"><div class="os">🍎 macOS</div><div class="meta">DMG · Intel / Apple 芯片 · 约 120 MB</div>'
-           . '<a class="btn" href="' . e($dlMac) . '"' . dl_attr('Hiddify-MacOS.dmg') . '>下载 Mac 版</a></div>';
+           . '<a class="btn" href="' . e($dlMac) . '"' . ($local ? ' download' : ' target="_blank" rel="noopener"') . '>下载 Mac 版</a></div>';
         echo '<div class="dlcard"><div class="os">📱 iPhone / iPad</div><div class="meta">App Store · 需要 iOS 15 或更高</div>'
            . '<a class="btn" href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" target="_blank" rel="noopener">前往 App Store</a></div>';
         echo '</div></section>';
@@ -2351,7 +2335,7 @@ elseif ($path === '/tutorial') {
         echo '<li>点左上角的 <b>+</b> →「从剪贴板添加」，粘贴订阅链接后保存。</li></ol>';
 
         echo '<div class="tut-os">Android</div><ol class="tut-ol">';
-        echo '<li>点上面的「下载安卓版」，安装时如果提示「未知来源」，允许本次安装即可。很老的机型装不上，就点下载按钮下面的「老机型（arm7）」。</li>';
+        echo '<li>点上面的「下载安卓版」，安装时如果提示「未知来源」，允许本次安装即可。</li>';
         echo '<li>打开 App，点右下角的 <b>+</b> →「从剪贴板导入」。</li>';
         echo '<li>粘贴订阅链接，点保存，配置会出现在首页列表。</li></ol>';
 

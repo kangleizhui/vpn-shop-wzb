@@ -219,19 +219,7 @@ https://你的域名/s/<订阅token>
 - 订阅链接导入、选节点、连接的完整步骤
 - 常见问题（连不上、节点不更新、多设备、速度慢）
 
-安装包**随项目一起发布**，部署后自带，不需要再单独上传，也不依赖上游项目的链接：
-
-| 文件（`public/downloads/`） | 平台 | 大小 |
-| --- | --- | --- |
-| `Hiddify-Windows-Setup-x64.exe` | Windows x64 | 约 49 MB |
-| `Hiddify-Android-arm64.apk` | Android（主流机型） | 约 64 MB |
-| `Hiddify-Android-arm7.apk` | Android（老机型） | 约 63 MB |
-
-macOS 的 DMG 约 120 MB，超过 GitHub 单文件 100 MB 的限制，放在本项目 Releases（`dl-v1`）里发布；教程页会自动指向本地文件，本地没有时指向本项目的 Release，不会跳转到上游项目。
-
-iOS 走 App Store（`id6596777532`），不在仓库里放 IPA。
-
-> 想换成自己的发布地址，改 `public/index.php` 里的 `DL_RELEASE` 常量即可。仓库里多出约 175 MB 的二进制，`git clone` 会慢一些，这是自带的代价。
+把安装包放进 `public/downloads/`（文件名固定）就会优先走本站下载；没放则自动跳转 Hiddify 官方 GitHub 发布页，不会出现死链。
 
 ---
 

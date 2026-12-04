@@ -445,7 +445,6 @@ function setting(string $k, string $default = ''): string {
     return array_key_exists($k, $GLOBALS['__settings_cache']) ? $GLOBALS['__settings_cache'][$k] : $default;
 }
 function set_setting(string $k, string $v): void {
-    setting($k); // 确保设置缓存已从库里初始化，否则只写入单条后其它设置都会读成空
     if (db_driver() === 'mysql') {
         $st = db()->prepare("INSERT INTO settings (k,v) VALUES (?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)");
     } else {

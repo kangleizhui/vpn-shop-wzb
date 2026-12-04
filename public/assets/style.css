@@ -508,10 +508,6 @@ details.cred .credbody,details.method .methodbody{padding:2px 0 14px}
   .navrow .navdel{grid-column:2;grid-row:1/span 2;height:100%;min-height:44px}
 }
 
-/* 订阅/订单页 → 使用教程 */
-.tutcta{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
-.tutcta .btn{justify-content:center}
-
 /* ---------- 使用教程 ---------- */
 .tut-h2{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .num{width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto;font-weight:600}
@@ -520,8 +516,6 @@ details.cred .credbody,details.method .methodbody{padding:2px 0 14px}
 .dlcard .os{font-size:15px;font-weight:700}
 .dlcard .meta{font-size:12px;color:var(--muted)}
 .dlcard .btn{margin-top:12px;justify-content:center}
-.dlcard .dlalt{font-size:12.5px;color:var(--muted);text-decoration:none;margin-top:2px}
-.dlcard .dlalt:hover{color:var(--fg)}
 .tut-ol{margin:4px 0 0;padding-left:20px}
 .tut-ol li{margin:8px 0;line-height:1.65}
 .tut-os{font-weight:600;margin:16px 0 2px;color:var(--accent)}
